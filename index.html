@@ -124,6 +124,8 @@
         .bubble.left { transform: translateX(-15%); }
         .chef-bubble { position: absolute; left: 56%; top: 16%; transform: translateX(-50%); z-index: 2000; }
         .chef-clip { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: 2; }
+        .k-stream { position: absolute; width: 0.3%; background: linear-gradient(#3b1f12, #6b3a1e); border-radius: 2px; transform-origin: top center; pointer-events: none; z-index: 2; }
+        .k-cup { z-index: 3 !important; }
         .chef-spr { position: absolute; pointer-events: none; z-index: 2; transform-origin: 50% 100%; }
         .mouth { position: absolute; width: 0.75%; height: 0.9cqw; margin-left: -0.375%; background: #5a1d1d; border-radius: 45%; transform: scaleY(0); transform-origin: top center; pointer-events: none; z-index: 3; }
         .cup-patch { position: absolute; width: 1.5%; height: 1.6cqw; transform: translate(-50%, -50%); border-radius: 45%; filter: blur(0.25cqw); pointer-events: none; z-index: 2; opacity: 0; }
@@ -241,7 +243,7 @@
     </main>
 
     <main id="view-progression" class="hidden">
-        <h3 style="margin-bottom: 16px; font-size: 16px;">Profil & Thèmes Visuels</h3>
+        <h3 style="margin-bottom: 16px; font-size: 16px;">📈 Profil</h3>
         <div class="stat-grid">
             <div class="stat-box"><div class="val" id="stat-lvl" style="color:var(--blue)">300</div><div class="lbl">Score TOEIC</div></div>
             <div class="stat-box"><div class="val" id="stat-tests">0</div><div class="lbl">Tests passés</div></div>
@@ -249,7 +251,11 @@
             <div class="stat-box"><div class="val" id="stat-stories">0/72</div><div class="lbl">Chapitres validés</div></div>
         </div>
 
-        <h3 style="margin: 20px 0 10px 0; font-size: 15px;">Personnalisation du Thème</h3>
+    </main>
+
+    <main id="view-settings" class="hidden">
+        <h3 style="margin-bottom: 16px; font-size: 16px;">⚙️ Paramètres</h3>
+        <h3 style="margin: 0 0 10px 0; font-size: 15px;">Personnalisation du Thème</h3>
         <div class="theme-grid">
             <button class="theme-btn" id="theme-classic" onclick="setTheme('classic')">Classique Clair</button>
             <button class="theme-btn" id="theme-dark" onclick="setTheme('dark')">☕ Cozy Sombre</button>
@@ -292,6 +298,7 @@
         <button id="tab-cafe" onclick="switchTab('cafe')"><span>☕</span>Café</button>
         <button id="tab-bio" onclick="switchTab('bio')"><span>👤</span>Bio</button>
         <button id="tab-progression" onclick="switchTab('progression')"><span>📈</span>Profil</button>
+        <button id="tab-settings" onclick="switchTab('settings')"><span>⚙️</span>Réglages</button>
     </nav>
     
     <div class="toast" id="toast">Message</div>
@@ -477,7 +484,7 @@
         }
 
         function switchTab(tabId) {
-            ['stories', 'chat', 'cafe', 'bio', 'progression'].forEach(id => {
+            ['stories', 'chat', 'cafe', 'bio', 'progression', 'settings'].forEach(id => {
                 $('view-' + id).classList.add('hidden');
                 if ($('tab-' + id)) $('tab-' + id).classList.remove('active');
             });
@@ -486,7 +493,7 @@
             
             if (tabId === 'stories') renderStories();
             if (tabId === 'cafe') { renderCafe(); updateCafeVisuals(); }
-            if (tabId === 'progression') renderProgression();
+            if (tabId === 'progression' || tabId === 'settings') renderProgression();
             updateHeader();
         }
 
@@ -855,7 +862,7 @@ TIP: <one expression that native speakers really use in this situation, with its
             lastOffline = i;
             const why = reason
                 ? 'IA indisponible (' + reason + ') : réponse hors-ligne, sans correction.'
-                : "Aucune IA active : va dans Profil → IA de Clara (mode Automatique) pour être corrigé.";
+                : "Aucune IA active : va dans Réglages → IA de Clara (mode Automatique) pour être corrigé.";
             return { reply: OFFLINE_REPLIES[i], correction: why, rule: '', tip: '' };
         }
 
@@ -1111,12 +1118,13 @@ TIP: <one expression that native speakers really use in this situation, with its
             7: { cups: [[13.71, 67.19, 0, '#954b41'], [17.1, 67.19, 1, '#ae5233'], [49.22, 70.31, 3, '#b7552d'], [85.64, 70.31, 4, '#aa5345']], people: [[12.14, 57.81], [19.58, 58.59], [43.99, 62.89], [51.83, 61.33], [83.94, 64.84]] },
             8: { cups: [[13.71, 67.19, 0, '#a8513a'], [17.1, 67.19, 1, '#a85039'], [49.35, 70.31, 4, '#b4582e'], [84.73, 69.53, 5, '#8e483c']], people: [[11.75, 57.81], [19.58, 58.2], [34.46, 63.67], [44.13, 61.72], [51.7, 61.33], [82.9, 64.06], [93.99, 53.52]] }
         };
-        let chef = null, seated = [];
+        const KITCHEN = { 4: [372, 137, 146, 448, 158], 5: [372, 137, 146, 448, 158], 6: [372, 136, 141, 448, 156], 7: [372, 118, 126, 448, 141], 8: [372, 118, 126, 448, 141] };
+        let chef = null, seated = [], brewQueue = 0;
         const DECOR_V = 3;   // change ce numéro quand les images des décors changent
 
         function decorFx(st) {
             const cafe = $('cafe-display');
-            cafe.querySelectorAll('.fx, .chef-clip, .chef-spr, .mouth, .cup, .cup-patch').forEach(e => e.remove());
+            cafe.querySelectorAll('.fx, .chef-clip, .chef-spr, .kitchen, .mouth, .cup, .cup-patch').forEach(e => e.remove());
             const steam = '<i></i><i></i><i></i>';
             [[41, 13], [62, 13], [79, 14]].forEach(([x, y], i) => addFx(cafe, 'fx-glow', x, y, '', i * 0.9));   // lampes
             addFx(cafe, 'fx-sun', 0, 0);                                                                     // lumière de la fenêtre
@@ -1132,7 +1140,15 @@ TIP: <one expression that native speakers really use in this situation, with its
                 img.className = 'chef-spr'; img.src = `decors/chef_${st}.png?v=${DECOR_V}`; img.alt = '';
                 Object.assign(img.style, { left: l + '%', top: t + '%', width: w + '%', height: h + '%' });
                 cafe.appendChild(img);
-                chef = { img, l, x: 0, target: 0, wait: 1.5, t: 0 };
+                chef = { img, l, x: 0, target: 0, wait: 1.5, t: 0, task: 'idle', tt: 0, next: 4 };
+                const k = KITCHEN[st];
+                const stream = document.createElement('div');
+                stream.className = 'kitchen k-stream';
+                Object.assign(stream.style, { left: (k[0] / 7.66 - 0.15) + '%', top: (k[1] / 2.56) + '%', height: ((k[2] - k[1] - 2) / 2.56) + '%', transform: 'scaleY(0)' });
+                const kcup = document.createElement('div');
+                kcup.className = 'cup kitchen k-cup';
+                cafe.appendChild(stream); cafe.appendChild(kcup);
+                Object.assign(chef, { k, stream, kcup });
                 if (FRONT[st]) {
                     const f = document.createElement('img');
                     f.src = FRONT[st] + `?v=${DECOR_V}`; f.alt = ''; f.className = 'chef-clip';
@@ -1167,20 +1183,41 @@ TIP: <one expression that native speakers really use in this situation, with its
         function animDecor(dt) {
             const cafe = $('cafe-display');
             if (chef) {
-                const c = chef;
-                if (c.wait > 0) {
-                    c.wait -= dt;
-                    if (c.wait <= 0) c.target = (Math.random() * 2 - 1) * 0.9;
-                } else {
-                    const d = c.target - c.x;
-                    if (Math.abs(d) < 0.03) { c.x = c.target; c.wait = 1.5 + Math.random() * 2.5; }
-                    else c.x += Math.sign(d) * Math.min(Math.abs(d), dt * 0.9);
+                const c = chef, k = c.k;
+                const P = (x, y) => [x / 7.66, y / 2.56];
+                const go = (tx, sp) => { const d = tx - c.x; if (Math.abs(d) < 0.03) { c.x = tx; return true; } c.x += Math.sign(d) * Math.min(Math.abs(d), dt * sp); return false; };
+                c.t += dt; c.tt += dt;
+                let walking = false, lean = 0, pour = 0, cupPos = null, cupOp = 0;
+                if (c.task === 'idle') {
+                    c.next -= dt;
+                    if (c.wait > 0) c.wait -= dt;
+                    else if (go(c.target, 0.9)) { c.wait = 1.5 + Math.random() * 2; c.target = (Math.random() * 2 - 1) * 0.6; }
+                    else walking = true;
+                    if (brewQueue > 0 || c.next <= 0) { c.task = 'toMachine'; c.tt = 0; if (brewQueue > 0) brewQueue--; }
+                } else if (c.task === 'toMachine') {
+                    walking = !go(-0.8, 1.2); lean = -1;
+                    if (!walking) { c.task = 'brew'; c.tt = 0; }
+                } else if (c.task === 'brew') {           // le chef se penche vers la machine, le café coule
+                    lean = -4; cupPos = P(k[0], k[2]); cupOp = Math.min(1, c.tt * 3);
+                    pour = c.tt > 0.4 && c.tt < 2.4 ? 1 : 0;
+                    if (c.tt > 2.8) { c.task = 'serve'; c.tt = 0; }
+                } else if (c.task === 'serve') {          // il prend la tasse et la pose sur le comptoir
+                    walking = !go(0.6, 1.0); lean = 2;
+                    const e = Math.min(1, c.tt / 1.6);
+                    const a = P(k[0], k[2]), b = P(k[3], k[4]);
+                    cupPos = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e - Math.sin(e * Math.PI) * 3];
+                    cupOp = 1;
+                    if (!walking && e >= 1) { c.task = 'served'; c.tt = 0; }
+                } else if (c.task === 'served') {         // la tasse attend puis le client la prend
+                    cupPos = P(k[3], k[4]); cupOp = Math.max(0, 1 - Math.max(0, c.tt - 1.5) * 2);
+                    if (c.tt > 2.2) { c.task = 'idle'; c.next = 8 + Math.random() * 8; c.wait = 0.5; c.target = 0; }
                 }
-                c.t += dt;
-                const walking = c.wait <= 0;
                 const bob = walking ? Math.abs(Math.sin(c.t * 8)) * 0.5 : Math.sin(c.t * 1.8) * 0.2;
                 c.img.style.left = (c.l + c.x) + '%';
-                c.img.style.transform = `translateY(${-bob}%) rotate(${walking ? Math.sin(c.t * 8) * 1.2 : Math.sin(c.t * 1.3) * 0.6}deg)`;
+                c.img.style.transform = `translateY(${-bob}%) rotate(${lean + (walking ? Math.sin(c.t * 8) * 1.2 : Math.sin(c.t * 1.3) * 0.5)}deg)`;
+                c.stream.style.transform = `scaleY(${pour ? 0.85 + Math.sin(c.t * 30) * 0.15 : 0})`;
+                c.kcup.style.opacity = cupOp;
+                if (cupPos) { c.kcup.style.left = cupPos[0] + '%'; c.kcup.style.top = cupPos[1] + '%'; }
             }
             seated.forEach(p => {
                 p.t += dt;
@@ -1271,6 +1308,7 @@ TIP: <one expression that native speakers really use in this situation, with its
             money.style.top = Math.max(5, v.y - 55) + '%';
             cafe.appendChild(money);
             setTimeout(() => money.remove(), 1200);
+            if (chef) brewQueue = Math.min(2, brewQueue + 1);
         }
 
         function stepVisitor(v, dt, spd) {
