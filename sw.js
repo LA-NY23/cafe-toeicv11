@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cafe-toeic-v8';
+const CACHE_NAME = 'cafe-toeic-v9';
 const ASSETS = [
   '/',
   '/index.html',

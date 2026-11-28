@@ -86,24 +86,45 @@
         .helpers button { flex: 1; font-size: 11px; padding: 6px 4px; }
         .hint-box { background: var(--accent-light); color: var(--accent); padding: 10px; border-radius: 10px; font-size: 12px; margin-top: 8px; display: none; line-height: 1.4; border: 1px solid var(--border); }
         
-        .cafe-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 16px; border: 2px solid var(--border); margin-bottom: 6px; -webkit-overflow-scrolling: touch; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+        .cafe-scroll { border-radius: 16px; border: 2px solid var(--border); margin-bottom: 4px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: zoom-in; }
+        .cafe-tip { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 14px; }
+        .cafe-scroll.big { position: fixed; inset: 0; z-index: 300; border: 0; border-radius: 0; background: #1b1310; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+        .cafe-scroll.big .cafe-display { width: min(100vw, 300vh); }
+        @media (orientation: portrait) { .cafe-scroll.big .cafe-display { width: min(100vh, 300vw); transform: rotate(90deg); flex-shrink: 0; } }
         .cafe-display {
             background: url('decors/cafe_etape_1.jpg') center/100% 100% no-repeat;
-            height: 220px;
+            width: 100%;
             aspect-ratio: 766 / 256;
             position: relative;
             overflow: hidden;
+            container-type: inline-size;
         }
+        .fx { position: absolute; pointer-events: none; }
+        .fx-glow { width: 11%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,214,120,0.55) 0%, rgba(255,190,90,0.18) 45%, rgba(255,190,90,0) 70%); animation: flicker 3.2s ease-in-out infinite; z-index: 1; mix-blend-mode: screen; }
+        .fx-steam { width: 2%; height: 12%; transform: translate(-50%, -100%); z-index: 1500; }
+        .fx-steam i { position: absolute; bottom: 0; left: 50%; width: 60%; aspect-ratio: 1; margin-left: -30%; border-radius: 50%; background: rgba(255,255,255,0.75); filter: blur(1.5px); animation: steam 2.4s ease-out infinite; opacity: 0; }
+        .fx-steam i:nth-child(2) { animation-delay: 0.8s; }
+        .fx-steam i:nth-child(3) { animation-delay: 1.6s; }
+        .fx-sun { left: 7%; top: 12%; width: 14%; height: 75%; background: linear-gradient(160deg, rgba(255,245,200,0.35), rgba(255,240,190,0) 70%); transform: skewX(-12deg); animation: sun 6s ease-in-out infinite; z-index: 1; mix-blend-mode: screen; }
+        .fx-dust { width: 3px; height: 3px; border-radius: 50%; background: rgba(255,240,200,0.9); animation: dust 7s linear infinite; z-index: 1; }
+        .fx-leaf { font-size: clamp(6px, 1.6cqw, 11px); animation: leaf 5s ease-in-out infinite; transform-origin: top center; z-index: 1; }
+        .fx-talk { font-size: clamp(6px, 2cqw, 13px); transform: translate(-50%, -100%); animation: talk 5s ease-in-out infinite; opacity: 0; z-index: 1600; background: #fffaf2; border: 1px solid #c8a27a; border-radius: 8px; padding: 0 4px; line-height: 1.5; }
+        @keyframes flicker { 0%,100% { opacity: 0.85; transform: translate(-50%,-50%) scale(1); } 45% { opacity: 1; transform: translate(-50%,-50%) scale(1.08); } 70% { opacity: 0.7; } }
+        @keyframes steam { 0% { opacity: 0; transform: translateY(0) scale(0.6); } 25% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-260%) translateX(40%) scale(1.6); } }
+        @keyframes sun { 0%,100% { opacity: 0.55; } 50% { opacity: 1; } }
+        @keyframes dust { 0% { transform: translate(0,0); opacity: 0; } 15% { opacity: 0.9; } 100% { transform: translate(30px,-40px); opacity: 0; } }
+        @keyframes leaf { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+        @keyframes talk { 0%,55%,100% { opacity: 0; transform: translate(-50%,-100%) scale(0.6); } 62%,88% { opacity: 1; transform: translate(-50%,-110%) scale(1); } }
         .cafe-hint { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 14px; }
 
         .visitor { position: absolute; transform: translate(-50%, -100%); background-repeat: no-repeat; pointer-events: none; will-change: left, top; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35)); }
-        .bubble { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; background: #fffaf2; color: #3d3430; border: 1px solid #c8a27a; border-radius: 8px; padding: 3px 7px; font-size: 10px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.25s; }
+        .bubble { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; background: #fffaf2; color: #3d3430; border: 1px solid #c8a27a; border-radius: 8px; padding: 0.4cqw 1cqw; font-size: clamp(6px, 2.1cqw, 13px); font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.25s; }
         .bubble.show { opacity: 1; }
         .bubble.right { transform: translateX(-85%); }
         .bubble.left { transform: translateX(-15%); }
         .chef-bubble { position: absolute; left: 55%; top: 16%; transform: translateX(-50%); z-index: 2000; }
 
-        .floating-money { position: absolute; color: #fff3b0; text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 800; font-size: 15px; animation: floatUp 1.2s ease-out forwards; z-index: 2000; transform: translateX(-50%); pointer-events: none; }
+        .floating-money { position: absolute; color: #fff3b0; text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 800; font-size: clamp(8px, 2.6cqw, 16px); animation: floatUp 1.2s ease-out forwards; z-index: 2000; transform: translateX(-50%); pointer-events: none; }
 
         .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
         .stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; }
@@ -175,10 +196,10 @@
 
     <main id="view-cafe" class="hidden">
         <button class="btn btn-blue" onclick="startFullToeicTest()">📝 Lancer un Test TOEIC complet (10 questions)</button>
-        <div class="cafe-scroll" id="cafe-scroll">
+        <div class="cafe-scroll" id="cafe-scroll" onclick="this.classList.toggle('big')">
             <div class="cafe-display" id="cafe-display"></div>
         </div>
-        <div class="cafe-hint">↔️ Fais glisser pour voir tout le café</div>
+        <div class="cafe-tip">🔍 Touche le café pour le voir en grand</div>
         <div style="background:var(--success-light); color:#2e4a23; padding:12px; border-radius:12px; margin-bottom:16px; font-size:13px; text-align:center; border:1px solid var(--border);">
             ⏳ Le café tourne en arrière-plan. Améliore tes stats avec des pièces 🪙 !
         </div>
@@ -997,10 +1018,42 @@ TIP: <one expression that native speakers really use in this situation, with its
             box.style.display = 'block';
         }
 
-        function showTranslation() {
+        async function translateToFrench(text) {
+            const messages = [
+                { role: 'system', content: 'Translate the user text from English to natural French. Output ONLY the French translation, nothing else.' },
+                { role: 'user', content: text }
+            ];
+            const pv = pickProvider();
+            const chain = [...new Set([pv === 'off' ? 'free' : pv, 'free'])];
+            for (const p of chain) {
+                try {
+                    const t = String(await callProvider(p, messages)).replace(/^\s*(CLARA|FR|French|Traduction)\s*:\s*/i, '').trim();
+                    if (t) return t;
+                } catch (e) {}
+            }
+            const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|fr&q=' + encodeURIComponent(text.slice(0, 450)));
+            const d = await r.json();
+            const t = d && d.responseData && d.responseData.translatedText;
+            if (!t) throw new Error('traduction impossible');
+            return t;
+        }
+
+        async function showTranslation() {
             const box = $('hint-box');
-            box.innerHTML = `<strong>🤖 IA de Clara :</strong><br>${esc(aiStatusText())}<br>Réglages dans l'onglet Profil.`;
+            const hist = S.chatHistory[S.currentStory];
+            const last = hist && [...hist.msgs].reverse().find(m => m.sender === 'npc');
             box.style.display = 'block';
+            if (!last) { box.innerHTML = '<strong>🇫🇷 Traduction :</strong><br>Clara n\'a encore rien dit.'; return; }
+            const show = fr => { box.innerHTML = `<strong>🇫🇷 Traduction :</strong><br><em>${esc(last.text)}</em><br>→ ${esc(fr)}`; };
+            if (last.fr) { show(last.fr); return; }
+            box.innerHTML = '<strong>🇫🇷 Traduction…</strong>';
+            try {
+                last.fr = await translateToFrench(last.text);
+                saveData();
+                show(last.fr);
+            } catch (e) {
+                box.innerHTML = '<strong>🇫🇷 Traduction :</strong><br>Impossible de traduire pour l\'instant, réessaie dans un instant.';
+            }
         }
 
         function showVocab() {
@@ -1035,11 +1088,40 @@ TIP: <one expression that native speakers really use in this situation, with its
             return Math.round((5 + getBonusIncome()) * (1 + priceLevel * 0.3));
         }
 
+        function addFx(cafe, cls, x, y, html = '', delay = 0) {
+            const d = document.createElement('div');
+            d.className = 'fx ' + cls;
+            d.style.left = x + '%'; d.style.top = y + '%';
+            if (delay) d.style.animationDelay = delay + 's';
+            d.innerHTML = html;
+            cafe.appendChild(d);
+        }
+        function decorFx(st) {
+            const cafe = $('cafe-display');
+            cafe.querySelectorAll('.fx').forEach(e => e.remove());
+            const steam = '<i></i><i></i><i></i>';
+            [[41, 13], [62, 13], [79, 14]].forEach(([x, y], i) => addFx(cafe, 'fx-glow', x, y, '', i * 0.9));   // lampes
+            addFx(cafe, 'fx-sun', 0, 0);                                                                     // lumière de la fenêtre
+            addFx(cafe, 'fx-steam', 45, 44, steam); addFx(cafe, 'fx-steam', 49, 44, steam, 1.1);             // machine à café
+            for (let i = 0; i < 6; i++) addFx(cafe, 'fx-dust', 9 + Math.random() * 14, 35 + Math.random() * 40, '', i * 1.2);
+            if (st >= 3) [[3, 8], [22, 10], [97, 8], [37, 20]].forEach(([x, y], i) => addFx(cafe, 'fx-leaf', x, y, '🍃', i * 0.7));
+            if (st >= 4) { addFx(cafe, 'fx-steam', 60, 52, steam, 0.5); addFx(cafe, 'fx-talk', 56, 22, '🎵', 1); }   // chef
+            const people = [];
+            if (st >= 5) people.push([11, 45, '😊'], [19, 45, '💬']);
+            if (st >= 6) people.push([43, 55, '☕'], [52, 50, '😄']);
+            if (st >= 7) people.push([81, 53, '💬'], [34, 56, '🍪']);
+            if (st >= 8) people.push([94, 45, '📖']);
+            people.forEach(([x, y, e], i) => addFx(cafe, 'fx-talk', x, y, e, i * 0.9 + Math.random()));
+            const cups = st >= 8 ? [[13, 66], [17, 67], [49, 71], [85, 69], [89, 70]] : st >= 5 ? [[13, 66], [17, 67]] : [];
+            cups.forEach(([x, y], i) => addFx(cafe, 'fx-steam', x, y, steam, i * 0.6));
+        }
+
         function updateCafeVisuals() {
             const st = cafeStage();
             const cafe = $('cafe-display');
             if (cafe && st !== shownStage) {
                 cafe.style.backgroundImage = `url('decors/cafe_etape_${st}.jpg')`;
+                decorFx(st);
                 shownStage = st;
                 if (st < 8) { const pre = new Image(); pre.src = `decors/cafe_etape_${st + 1}.jpg`; }
             }
@@ -1158,7 +1240,7 @@ TIP: <one expression that native speakers really use in this situation, with its
                 nextSpawn = Math.max(2.5, 7 - spawnLvl * 0.9) * rnd(0.7, 1.3);
             }
             const cafe = $('cafe-display');
-            const ch = cafe.clientHeight * 0.36, cw = ch * SPR_W / SPR_H;
+            const ch = cafe.clientHeight * 0.4, cw = ch * SPR_W / SPR_H;
             visitors.forEach(v => {
                 stepVisitor(v, dt, spd);
                 if (v.dead) return;
@@ -1179,8 +1261,6 @@ TIP: <one expression that native speakers really use in this situation, with its
         function startCafeLoop() {
             if (cafeRAF) return;
             cafeLastT = 0;
-            const sc = $('cafe-scroll');
-            if (sc && !sc.dataset.centered) { sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2; if (sc.scrollWidth > 0) sc.dataset.centered = '1'; }
             cafeRAF = requestAnimationFrame(cafeFrame);
         }
 
