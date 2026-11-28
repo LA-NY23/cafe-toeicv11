@@ -122,7 +122,13 @@
         .bubble.show { opacity: 1; }
         .bubble.right { transform: translateX(-85%); }
         .bubble.left { transform: translateX(-15%); }
-        .chef-bubble { position: absolute; left: 55%; top: 16%; transform: translateX(-50%); z-index: 2000; }
+        .chef-bubble { position: absolute; left: 56%; top: 16%; transform: translateX(-50%); z-index: 2000; }
+        .chef-clip { position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none; z-index: 2; }
+        .chef-spr { position: absolute; width: 12.6%; image-rendering: pixelated; transform-origin: 41% 100%; }
+        .mouth { position: absolute; width: 0.75%; height: 0.9cqw; margin-left: -0.375%; background: #5a1d1d; border-radius: 45%; transform: scaleY(0); transform-origin: top center; pointer-events: none; z-index: 3; }
+        .cup-patch { position: absolute; width: 1.5%; height: 1.6cqw; transform: translate(-50%, -50%); border-radius: 45%; filter: blur(0.25cqw); pointer-events: none; z-index: 2; opacity: 0; }
+        .cup { position: absolute; width: 1.25%; height: 1.35cqw; transform: translate(-50%, -50%); pointer-events: none; z-index: 4; background: #fbf6ee; border: max(1px, 0.18cqw) solid #4a2f26; border-radius: 0 0 35% 35%; box-shadow: inset 0 0.35cqw 0 #6b3b22; opacity: 0; }
+        .cup::after { content: ''; position: absolute; right: -0.55cqw; top: 18%; width: 0.45cqw; height: 0.5cqw; border: max(1px, 0.15cqw) solid #4a2f26; border-left: 0; border-radius: 0 50% 50% 0; }
 
         .floating-money { position: absolute; color: #fff3b0; text-shadow: 0 2px 4px rgba(0,0,0,0.8); font-weight: 800; font-size: clamp(8px, 2.6cqw, 16px); animation: floatUp 1.2s ease-out forwards; z-index: 2000; transform: translateX(-50%); pointer-events: none; }
 
@@ -1096,24 +1102,114 @@ TIP: <one expression that native speakers really use in this situation, with its
             d.innerHTML = html;
             cafe.appendChild(d);
         }
+        // Positions mesurées dans les décors (en % de la largeur / hauteur de l'image)
+        const CHEF_POS = { 4: [56.79, 27.34, 59.38], 5: [56.53, 25.78, 59.38], 6: [56.4, 25.39, 59.38], 7: [56.4, 21.88, 57.42], 8: [56.4, 21.88, 57.42] };
+        const FRONT = { 7: 'decors/devant_7.png', 8: 'decors/devant_8.png' };   // tête du client devant le chef
+        const SEATED = {
+            5: { cups: [[13.71, 76.95, 0, '#743f35'], [17.23, 76.95, 1, '#b15436']], people: [[12.4, 66.02], [19.84, 66.41]] },
+            6: { cups: [[13.71, 76.56, 0, '#8d4c38'], [17.23, 76.95, 1, '#9f5034'], [40.47, 77.34, 2, '#944023'], [43.99, 77.34, 3, '#9a4b2f'], [86.16, 80.08, 4, '#994c3b']], people: [[12.4, 65.62], [19.84, 66.02], [37.86, 67.19], [46.61, 67.19], [84.6, 74.22]] },
+            7: { cups: [[13.71, 67.19, 0, '#954b41'], [17.1, 67.19, 1, '#ae5233'], [49.22, 70.31, 3, '#b7552d'], [85.64, 70.31, 4, '#aa5345']], people: [[12.14, 57.81], [19.58, 58.59], [43.99, 62.89], [51.83, 61.33], [83.94, 64.84]] },
+            8: { cups: [[13.71, 67.19, 0, '#a8513a'], [17.1, 67.19, 1, '#a85039'], [49.35, 70.31, 4, '#b4582e'], [84.73, 69.53, 5, '#8e483c']], people: [[11.75, 57.81], [19.58, 58.2], [34.46, 63.67], [44.13, 61.72], [51.7, 61.33], [82.9, 64.06], [93.99, 53.52]] }
+        };
+        let chef = null, seated = [];
+
         function decorFx(st) {
             const cafe = $('cafe-display');
-            cafe.querySelectorAll('.fx').forEach(e => e.remove());
+            cafe.querySelectorAll('.fx, .chef-clip, .mouth, .cup, .cup-patch').forEach(e => e.remove());
             const steam = '<i></i><i></i><i></i>';
             [[41, 13], [62, 13], [79, 14]].forEach(([x, y], i) => addFx(cafe, 'fx-glow', x, y, '', i * 0.9));   // lampes
             addFx(cafe, 'fx-sun', 0, 0);                                                                     // lumière de la fenêtre
             addFx(cafe, 'fx-steam', 45, 44, steam); addFx(cafe, 'fx-steam', 49, 44, steam, 1.1);             // machine à café
             for (let i = 0; i < 6; i++) addFx(cafe, 'fx-dust', 9 + Math.random() * 14, 35 + Math.random() * 40, '', i * 1.2);
             if (st >= 3) [[3, 8], [22, 10], [97, 8], [37, 20]].forEach(([x, y], i) => addFx(cafe, 'fx-leaf', x, y, '🍃', i * 0.7));
-            if (st >= 4) { addFx(cafe, 'fx-steam', 60, 52, steam, 0.5); addFx(cafe, 'fx-talk', 56, 22, '🎵', 1); }   // chef
-            const people = [];
-            if (st >= 5) people.push([11, 45, '😊'], [19, 45, '💬']);
-            if (st >= 6) people.push([43, 55, '☕'], [52, 50, '😄']);
-            if (st >= 7) people.push([81, 53, '💬'], [34, 56, '🍪']);
-            if (st >= 8) people.push([94, 45, '📖']);
-            people.forEach(([x, y, e], i) => addFx(cafe, 'fx-talk', x, y, e, i * 0.9 + Math.random()));
-            const cups = st >= 8 ? [[13, 66], [17, 67], [49, 71], [85, 69], [89, 70]] : st >= 5 ? [[13, 66], [17, 67]] : [];
-            cups.forEach(([x, y], i) => addFx(cafe, 'fx-steam', x, y, steam, i * 0.6));
+
+            // Chef qui se déplace derrière le comptoir
+            chef = null;
+            if (CHEF_POS[st]) {
+                const [hx, top, clip] = CHEF_POS[st];
+                const box = document.createElement('div');
+                box.className = 'chef-clip'; box.style.height = clip + '%';
+                const img = document.createElement('img');
+                img.className = 'chef-spr'; img.src = 'sprites/chef.png'; img.alt = '';
+                const cw = (clip - top) * 2.56 / 124 * 141 / 7.66;   // largeur pour que le chef descende jusqu'au comptoir
+                img.style.width = cw + '%';
+                box.appendChild(img); cafe.appendChild(box);
+                chef = { img, hx, top, cw, x: hx, target: hx, wait: 1.5, t: 0, face: 1 };
+                if (FRONT[st]) {
+                    const f = document.createElement('img');
+                    f.src = FRONT[st]; f.alt = ''; f.className = 'chef-clip';
+                    Object.assign(f.style, { left: '50%', top: '47.66%', width: '5.87%', height: '21.09%', zIndex: 3 });
+                    cafe.appendChild(f);
+                }
+                addFx(cafe, 'fx-steam', 60, 57, steam, 0.5);
+            }
+
+            // Clients assis : bouche qui bouge quand ils parlent, tasse qu'ils portent à la bouche
+            seated = [];
+            const conf = SEATED[st];
+            if (conf) {
+                conf.people.forEach(([x, y], i) => {
+                    const m = document.createElement('div');
+                    m.className = 'mouth'; m.style.left = x + '%'; m.style.top = y + '%';
+                    cafe.appendChild(m);
+                    seated.push({ x, y, mouth: m, cup: null, mode: 'idle', t: 0, dur: 1 + Math.random() * 3 + i * 0.7 });
+                });
+                conf.cups.forEach(([x, y, who, col]) => {
+                    const patch = document.createElement('div');
+                    patch.className = 'cup-patch'; patch.style.left = x + '%'; patch.style.top = y + '%'; patch.style.background = col;
+                    const cup = document.createElement('div');
+                    cup.className = 'cup'; cup.style.left = x + '%'; cup.style.top = y + '%';
+                    cafe.appendChild(patch); cafe.appendChild(cup);
+                    if (seated[who]) seated[who].cup = { el: cup, patch, x, y };
+                });
+                conf.cups.forEach(([x, y], i) => addFx(cafe, 'fx-steam', x, y - 2.5, steam, i * 0.6));
+            }
+        }
+
+        function animDecor(dt) {
+            const cafe = $('cafe-display');
+            if (chef) {
+                const c = chef;
+                if (c.wait > 0) {
+                    c.wait -= dt;
+                    if (c.wait <= 0) { c.target = c.hx + (Math.random() * 3.2 - 1.7); }
+                } else {
+                    const d = c.target - c.x;
+                    if (Math.abs(d) < 0.05) { c.x = c.target; c.wait = 1.2 + Math.random() * 2.5; }
+                    else { c.x += Math.sign(d) * Math.min(Math.abs(d), dt * 1.6); c.face = d < 0 ? -1 : 1; }
+                }
+                c.t += dt;
+                const walking = c.wait <= 0;
+                const bob = walking ? Math.abs(Math.sin(c.t * 9)) * 0.6 : Math.sin(c.t * 2) * 0.25;
+                const W = cafe.clientWidth;
+                c.img.style.left = (c.x - c.cw * 0.41) + '%';
+                c.img.style.top = (cafe.clientHeight * c.top / 100 - bob * W / 100) + 'px';
+                c.img.style.transform = `scaleX(${walking ? c.face : 1}) rotate(${walking ? Math.sin(c.t * 9) * 1.5 : 0}deg)`;
+                const cb = cafe.querySelector('.chef-bubble'); if (cb) cb.style.left = c.x + '%';
+            }
+            seated.forEach(p => {
+                p.t += dt;
+                if (p.t >= p.dur) {
+                    p.t = 0;
+                    if (p.mode === 'talk') { p.mode = 'idle'; p.dur = 1 + Math.random() * 2.5; }
+                    else if (p.mode === 'drink') { p.mode = 'idle'; p.dur = 1.5 + Math.random() * 2; }
+                    else if (p.cup && Math.random() < 0.35) { p.mode = 'drink'; p.dur = 3.2; }
+                    else { p.mode = 'talk'; p.dur = 1.5 + Math.random() * 2.5; }
+                }
+                const open = p.mode === 'talk' ? Math.max(0, Math.sin(p.t * 17) * 0.5 + Math.sin(p.t * 7.3) * 0.5) : 0;
+                p.mouth.style.transform = `scaleY(${open.toFixed(2)})`;
+                if (p.cup) {
+                    let k = 0;
+                    if (p.mode === 'drink') { const t = p.t; k = t < 0.8 ? t / 0.8 : t < 2.4 ? 1 : Math.max(0, (3.2 - t) / 0.8); }
+                    const e = k * k * (3 - 2 * k);
+                    const cx = p.cup.x + (p.x - p.cup.x + (p.cup.x > p.x ? 0.9 : -0.9)) * e;
+                    const cy = p.cup.y + (p.y + 1.2 - p.cup.y) * e;
+                    p.cup.el.style.left = cx + '%'; p.cup.el.style.top = cy + '%';
+                    p.cup.el.style.opacity = k > 0 ? 1 : 0;
+                    p.cup.patch.style.opacity = k > 0 ? 1 : 0;
+                    p.cup.el.style.transform = `translate(-50%, -50%) rotate(${(p.cup.x > p.x ? -1 : 1) * 35 * Math.max(0, e - 0.6) / 0.4}deg)`;
+                }
+            });
         }
 
         function updateCafeVisuals() {
@@ -1241,6 +1337,7 @@ TIP: <one expression that native speakers really use in this situation, with its
             }
             const cafe = $('cafe-display');
             const ch = cafe.clientHeight * 0.4, cw = ch * SPR_W / SPR_H;
+            animDecor(dt);
             visitors.forEach(v => {
                 stepVisitor(v, dt, spd);
                 if (v.dead) return;
