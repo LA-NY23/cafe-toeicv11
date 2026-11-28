@@ -1,6 +1,6 @@
 // Réseau d'abord : le jeu se met à jour dès qu'une nouvelle version est en ligne,
 // et la dernière version reste disponible hors connexion.
-const CACHE_NAME = 'cafe-toeic-v13';
+const CACHE_NAME = 'cafe-toeic-v14';
 
 self.addEventListener('install', () => self.skipWaiting());
 

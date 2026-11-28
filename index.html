@@ -1110,8 +1110,8 @@ TIP: <one expression that native speakers really use in this situation, with its
             cafe.appendChild(d);
         }
         // Positions mesurées dans les décors (en % de la largeur / hauteur de l'image)
-        const CHEF_POS = { 4: [53.003, 25.0, 7.833, 34.375], 5: [52.742, 25.0, 7.833, 34.375], 6: [52.742, 24.219, 7.833, 35.156], 7: [52.742, 20.312, 7.833, 37.109], 8: [52.742, 20.312, 7.833, 37.109] };   // découpe du chef : gauche, haut, largeur, hauteur (%)
-        const FRONT = { 7: 'decors/devant_7.png', 8: 'decors/devant_8.png' };   // tête du client devant le chef
+        const CHEF_POS = {};   // chef immobile : il reste dessiné dans les décors
+        const FRONT = {};
         const SEATED = {
             5: { cups: [[13.71, 76.95, 0, '#743f35'], [17.23, 76.95, 1, '#b15436']], people: [[12.4, 66.02], [19.84, 66.41]] },
             6: { cups: [[13.71, 76.56, 0, '#8d4c38'], [17.23, 76.95, 1, '#9f5034'], [40.47, 77.34, 2, '#944023'], [43.99, 77.34, 3, '#9a4b2f'], [86.16, 80.08, 4, '#994c3b']], people: [[12.4, 65.62], [19.84, 66.02], [37.86, 67.19], [46.61, 67.19], [84.6, 74.22]] },
@@ -1120,7 +1120,7 @@ TIP: <one expression that native speakers really use in this situation, with its
         };
         const KITCHEN = { 4: [372, 137, 146, 448, 158], 5: [372, 137, 146, 448, 158], 6: [372, 136, 141, 448, 156], 7: [372, 118, 126, 448, 141], 8: [372, 118, 126, 448, 141] };
         let chef = null, seated = [], brewQueue = 0;
-        const DECOR_V = 3;   // change ce numéro quand les images des décors changent
+        const DECOR_V = 4;   // change ce numéro quand les images des décors changent
 
         function decorFx(st) {
             const cafe = $('cafe-display');
@@ -1308,7 +1308,6 @@ TIP: <one expression that native speakers really use in this situation, with its
             money.style.top = Math.max(5, v.y - 55) + '%';
             cafe.appendChild(money);
             setTimeout(() => money.remove(), 1200);
-            if (chef) brewQueue = Math.min(2, brewQueue + 1);
         }
 
         function stepVisitor(v, dt, spd) {
