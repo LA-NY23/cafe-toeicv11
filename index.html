@@ -87,6 +87,12 @@
         .hint-box { background: var(--accent-light); color: var(--accent); padding: 10px; border-radius: 10px; font-size: 12px; margin-top: 8px; display: none; line-height: 1.4; border: 1px solid var(--border); }
         
         .cafe-scroll { border-radius: 16px; border: 2px solid var(--border); margin-bottom: 4px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.15); cursor: zoom-in; }
+        .cafe-night { position: absolute; inset: 0; pointer-events: none; z-index: 1000; transition: background 2s; }
+        .order-box { background: var(--card); border: 2px solid var(--accent); border-radius: 14px; padding: 12px; margin-bottom: 14px; animation: popIn 0.3s; }
+        .order-box .q { font-size: 15px; font-weight: 700; margin: 4px 0 10px; }
+        .order-box .opts { display: grid; grid-template-columns: 1fr; gap: 6px; }
+        .order-box .opts button { padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; text-align: left; cursor: pointer; }
+        .order-timer { height: 4px; background: var(--accent); border-radius: 2px; transition: width linear; }
         .cafe-tip { font-size: 11px; color: var(--muted); text-align: center; margin-bottom: 14px; }
         .cafe-scroll.big { position: fixed; inset: 0; z-index: 300; border: 0; border-radius: 0; background: #1b1310; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
         .cafe-scroll.big .cafe-display { width: min(100vw, 300vh); }
@@ -208,6 +214,7 @@
             <div class="cafe-display" id="cafe-display"></div>
         </div>
         <div class="cafe-tip">🔍 Touche le café pour le voir en grand</div>
+        <div id="order-box"></div>
         <div style="background:var(--success-light); color:#2e4a23; padding:12px; border-radius:12px; margin-bottom:16px; font-size:13px; text-align:center; border:1px solid var(--border);">
             ⏳ Le café tourne en arrière-plan. Améliore tes stats avec des pièces 🪙 !
         </div>
@@ -1111,7 +1118,7 @@ TIP: <one expression that native speakers really use in this situation, with its
         const SPR_W = 72, SPR_H = 128;            // taille d'une case ; lignes : 0 bas, 1 haut, 2 gauche, 3 droite
         const CAFE_LINES = {
             hello: ["Hello! 👋", "Hi there!", "Good morning!", "Hey, what a cozy place!"],
-            order: ["Can I get a latte, please?", "A cappuccino to go, please!", "One espresso, please.", "Could I have a hot chocolate?", "I'll have a flat white, thanks!", "A cup of tea, please."],
+            order: [],
             vitrine: ["This cake looks delicious!", "I'll take a croissant too.", "Wow, so many pastries!"],
             drink: ["Mmm, this coffee is great!", "What a cozy place!", "Cheers! ☕", "I could stay here all day."],
             window: ["Lovely weather today!", "What a nice view!"],
@@ -1119,6 +1126,25 @@ TIP: <one expression that native speakers really use in this situation, with its
             paintings: ["Nice painting!", "Is that London?"],
             bye: ["See you soon!", "Thank you, bye!", "Have a nice day!"]
         };
+        // Commandes des clients : phrase en anglais, ce qu'ils veulent vraiment (en français)
+        const ORDERS = [
+            ["Can I get a latte, please?", "Un café au lait (latte)"],
+            ["A cappuccino to go, please!", "Un cappuccino à emporter"],
+            ["One espresso, please.", "Un expresso"],
+            ["Could I have a hot chocolate?", "Un chocolat chaud"],
+            ["A cup of tea with milk, please.", "Un thé au lait"],
+            ["I'd like a decaf, please.", "Un café décaféiné"],
+            ["Two black coffees for here, please.", "Deux cafés noirs sur place"],
+            ["A large iced coffee, please.", "Un grand café glacé"],
+            ["Could I get a croissant and an orange juice?", "Un croissant et un jus d'orange"],
+            ["A slice of carrot cake, please.", "Une part de gâteau aux carottes"],
+            ["Just a glass of tap water, please.", "Un verre d'eau du robinet"],
+            ["A muffin to take away, please.", "Un muffin à emporter"],
+            ["Can I have a small mocha with no sugar?", "Un petit moka sans sucre"],
+            ["I'll have a green tea and a cookie.", "Un thé vert et un cookie"],
+            ["A medium cappuccino with oat milk, please.", "Un cappuccino moyen au lait d'avoine"],
+            ["Could you warm up this scone for me?", "Faire réchauffer un scone"]
+        ];
         const CHEF_LINES = ["Coming right up! 👨‍🍳", "Enjoy! ☕", "Fresh out of the oven!"];
         let visitors = [], cafeRAF = null, cafeLastT = 0, nextSpawn = 0.5, shownStage = 0;
         const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -1280,6 +1306,7 @@ TIP: <one expression that native speakers really use in this situation, with its
             if (cafe && st !== shownStage) {
                 cafe.style.backgroundImage = `url('decors/cafe_etape_${st}.jpg?v=${DECOR_V}')`;
                 decorFx(st);
+                applyDayNight();
                 shownStage = st;
                 if (st < 8) { const pre = new Image(); pre.src = `decors/cafe_etape_${st + 1}.jpg`; }
             }
@@ -1290,7 +1317,8 @@ TIP: <one expression that native speakers really use in this situation, with its
             const plan = [];
             plan.push({ wait: 1000, face: 0, say: pick(CAFE_LINES.hello) });
             plan.push({ go: [rnd(41, 58), 95] });
-            plan.push({ wait: 2400, face: 1, say: pick(CAFE_LINES.order), pay: true });
+            const ord = pick(ORDERS);
+            plan.push({ wait: 3200, face: 1, say: ord[0], pay: true, order: ord });
             const acts = [];
             if (st >= 4) acts.push({ x: 74, y: 96, face: 1, l: 'vitrine' });
             if (st >= 2) acts.push({ x: 47, y: 95, face: 1, l: 'paintings' });
@@ -1329,6 +1357,56 @@ TIP: <one expression that native speakers really use in this situation, with its
             v.bub.classList.add('show');
         }
 
+        let activeOrder = null;
+        function showOrder(v, ord) {
+            const box = $('order-box');
+            if (!box || activeOrder) return;
+            const others = ORDERS.filter(o => o !== ord).sort(() => Math.random() - 0.5).slice(0, 2).map(o => o[1]);
+            const opts = [ord[1], ...others].sort(() => Math.random() - 0.5);
+            const TIME = 12;
+            activeOrder = { v, ord, timer: setTimeout(() => finishOrder(null), TIME * 1000) };
+            box.innerHTML = `<div class="order-box"><div style="font-size:12px; color:var(--muted);">🛎️ Un client commande : que veut-il ?</div>
+                <div class="q">“${esc(ord[0])}”</div>
+                <div class="opts">${opts.map((o, i) => `<button data-i="${i}">${esc(o)}</button>`).join('')}</div>
+                <div style="margin-top:8px; background:var(--border); border-radius:2px;"><div class="order-timer" id="order-timer" style="width:100%"></div></div></div>`;
+            box.querySelectorAll('button').forEach(b => b.onclick = () => finishOrder(opts[+b.dataset.i]));
+            requestAnimationFrame(() => { const t = $('order-timer'); if (t) { t.style.transitionDuration = TIME + 's'; t.style.width = '0%'; } });
+        }
+        function finishOrder(choice) {
+            if (!activeOrder) return;
+            const { v, ord, timer } = activeOrder;
+            clearTimeout(timer); activeOrder = null;
+            const box = $('order-box');
+            const ok = choice === ord[1];
+            if (choice === null) { box.innerHTML = ''; return; }
+            if (ok) {
+                const tip = 10 + cafeGain();
+                S.eur += tip; S.xp += 5; saveData(); updateHeader();
+                if (v && !v.dead) visitorSay(v, pick(["Perfect, thank you!", "That's exactly it!", "Thanks, you're the best!"]));
+                box.innerHTML = `<div class="order-box">✅ Bien compris ! Pourboire <strong>+${tip} 💶</strong></div>`;
+            } else {
+                if (v && !v.dead) visitorSay(v, "Sorry, that's not what I ordered!");
+                box.innerHTML = `<div class="order-box">❌ Le client voulait : <strong>${esc(ord[1])}</strong><br><span style="font-size:12px; color:var(--muted);">“${esc(ord[0])}”</span></div>`;
+            }
+            setTimeout(() => { if (!activeOrder) box.innerHTML = ''; }, 2500);
+        }
+
+        // Ambiance selon l'heure réelle : matin, journée, fin de journée, nuit
+        function applyDayNight() {
+            const cafe = $('cafe-display'); if (!cafe) return;
+            let n = cafe.querySelector('.cafe-night');
+            if (!n) { n = document.createElement('div'); n.className = 'cafe-night'; cafe.appendChild(n); }
+            const h = new Date().getHours() + new Date().getMinutes() / 60;
+            let bg = 'transparent', night = false;
+            if (h >= 6 && h < 9) bg = 'rgba(255,200,150,0.12)';
+            else if (h >= 17.5 && h < 20) bg = 'rgba(255,120,40,0.16)';
+            else if (h >= 20 || h < 6) { bg = 'rgba(20,25,70,0.38)'; night = true; }
+            n.style.background = bg;
+            cafe.querySelectorAll('.fx-glow').forEach(g => { g.style.width = night ? '16%' : ''; g.style.zIndex = night ? 1001 : ''; });
+            cafe.querySelectorAll('.fx-sun, .fx-dust').forEach(e => e.style.display = night ? 'none' : '');
+        }
+        setInterval(applyDayNight, 60000);
+
         function visitorPay(v) {
             const cafe = $('cafe-display');
             const money = document.createElement('div');
@@ -1354,7 +1432,7 @@ TIP: <one expression that native speakers really use in this situation, with its
                 if (v.cur.wait) {
                     v.dir = v.cur.face;
                     if (v.cur.say) visitorSay(v, v.cur.say);
-                    if (v.cur.pay) visitorPay(v);
+                    if (v.cur.pay) { visitorPay(v); if (v.cur.order) showOrder(v, v.cur.order); }
                 }
             }
             const c = v.cur;
