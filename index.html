@@ -249,6 +249,15 @@
             <div class="stat-box"><div class="val" id="stat-tests">0</div><div class="lbl">Tests passés</div></div>
             <div class="stat-box"><div class="val" id="stat-msg">0</div><div class="lbl">Messages échangés</div></div>
             <div class="stat-box"><div class="val" id="stat-stories">0/72</div><div class="lbl">Chapitres validés</div></div>
+            <div class="stat-box"><div class="val" id="stat-streak">0</div><div class="lbl">🔥 Jours d'affilée</div></div>
+            <div class="stat-box"><div class="val" id="stat-mistakes">0</div><div class="lbl">📒 Erreurs à revoir</div></div>
+        </div>
+
+        <h3 style="margin: 20px 0 10px 0; font-size: 15px;">📒 Mon carnet d'erreurs</h3>
+        <div class="bio-card">
+            <p style="font-size:13px; color:var(--muted); margin-bottom:10px;">Chaque faute corrigée par Clara est gardée ici. Révise-les : une phrase bien corrigée revient de plus en plus tard, une phrase ratée revient vite.</p>
+            <button class="btn" id="review-btn" style="width:100%;" onclick="startReview()">🔁 Réviser mes erreurs</button>
+            <div id="mistake-list" style="margin-top:12px; font-size:12px;"></div>
         </div>
 
     </main>
@@ -314,6 +323,23 @@
             </div>
             <p style="font-size: 12px; font-weight: 600; color: var(--success); margin-bottom: 16px;" id="key-status-text">1 sur 1 obtenue 🔑</p>
             <button class="btn btn-green" id="claim-key-btn" onclick="claimKeyAndProceed()">Obtenir la clé et continuer ➔</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="review-modal">
+        <div class="modal" style="text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <strong>🔁 Révision</strong><span id="review-count" style="font-size:12px; color:var(--muted);"></span>
+            </div>
+            <p style="font-size:12px; color:var(--muted);">Corrige cette phrase que tu avais écrite :</p>
+            <p id="review-wrong" style="font-size:15px; font-weight:600; margin:8px 0 12px;"></p>
+            <textarea id="review-input" class="ai-field" rows="2" placeholder="Écris la phrase correcte en anglais..."></textarea>
+            <div id="review-result" class="hint-box"></div>
+            <div class="helpers" style="margin-top:10px;">
+                <button class="btn" id="review-check" onclick="checkReview()">✅ Vérifier</button>
+                <button class="btn btn-outline" id="review-next" onclick="nextReview()" style="display:none;">➡️ Suivante</button>
+                <button class="btn btn-outline" onclick="closeReview()">Fermer</button>
+            </div>
         </div>
     </div>
 
@@ -424,7 +450,7 @@
         let S = { 
             toeicScore: 300, xp: 0, coins: 200, eur: 500, items: [], unlocked: [0], 
             storiesDone: [], currentStory: null, chatHistory: {}, 
-            stats: { msgs: 0, testsCount: 0 }, theme: 'classic', upgrades: { price: 0, spawn: 0, speed: 0, xp: 0 }, lastActive: Date.now() 
+            stats: { msgs: 0, testsCount: 0 }, mistakes: [], streak: { last: '', days: 0 }, theme: 'classic', upgrades: { price: 0, spawn: 0, speed: 0, xp: 0 }, lastActive: Date.now() 
         };
         
         try { 
@@ -432,6 +458,8 @@
             if (saved) {
                 const parsed = JSON.parse(saved);
                 S = { ...S, ...parsed };
+                if (!Array.isArray(S.mistakes)) S.mistakes = [];
+                if (!S.streak) S.streak = { last: '', days: 0 };
                 if (S.upgrades) {
                     CAFE_UPGRADES.forEach(u => { if (S.upgrades[u.id] !== undefined) u.level = S.upgrades[u.id]; });
                 }
@@ -943,6 +971,8 @@ TIP: <one expression that native speakers really use in this situation, with its
                 try { rep = await getClaraReply(text, st, live); } finally { aiBusy = false; }
                 playerMsg.feedback = { isFrench: false, correction: rep.correction, rule: rep.rule, tip: rep.tip };
                 hist.msgs.push({ sender: 'npc', text: rep.reply });
+                saveMistake(text, rep);
+                updateStreak();
                 if (rep.error) showToast('IA indisponible (' + rep.error + ') : réponse hors-ligne.');
                 else if (rep.warn) showToast('IA rapide indisponible (' + rep.warn + ') : IA gratuite utilisée.');
             }
@@ -1462,8 +1492,100 @@ TIP: <one expression that native speakers really use in this situation, with its
             $('stat-tests').innerText = S.stats.testsCount;
             $('stat-msg').innerText = S.stats.msgs; 
             $('stat-stories').innerText = `${S.storiesDone.length}/72`;
+            $('stat-streak').innerText = S.streak.days;
+            renderMistakes();
             renderAISettings();
         }
+
+        /* ===== Carnet d'erreurs + révision espacée + série de jours ===== */
+        const REVIEW_DAYS = [0, 1, 3, 7, 15, 30];
+        const normTxt = t => String(t || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+        function similarity(a, b) {
+            a = normTxt(a); b = normTxt(b);
+            if (!a || !b) return 0;
+            const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= b.length; j++) d[0][j] = j;
+            for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+                d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            return 1 - d[a.length][b.length] / Math.max(a.length, b.length);
+        }
+
+        function saveMistake(text, rep) {
+            const c = String(rep.correction || '').trim();
+            if (!c || rep.source === 'off' || /parfait|pas de correction|indisponible|aucune ia/i.test(c)) return;
+            const right = c.split('\n')[0].replace(/^["«\s]+|["»\s]+$/g, '');
+            if (similarity(text, right) > 0.97) return;
+            if (S.mistakes.some(m => normTxt(m.wrong) === normTxt(text))) return;
+            S.mistakes.unshift({ wrong: text, right, rule: rep.rule || '', box: 0, due: Date.now() + 10 * 60 * 1000, added: Date.now() });
+            S.mistakes = S.mistakes.slice(0, 200);
+        }
+
+        function dayKey(t = Date.now()) { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+        function updateStreak() {
+            const today = dayKey();
+            if (S.streak.last === today) return;
+            const yesterday = dayKey(Date.now() - 864e5);
+            S.streak.days = S.streak.last === yesterday ? S.streak.days + 1 : 1;
+            S.streak.last = today;
+            const bonus = Math.min(200, 20 * S.streak.days);
+            S.coins += bonus;
+            showToast(`🔥 ${S.streak.days} jour${S.streak.days > 1 ? 's' : ''} d'affilée ! +${bonus} 🪙`);
+        }
+
+        const dueMistakes = () => S.mistakes.filter(m => m.due <= Date.now());
+        function renderMistakes() {
+            const due = dueMistakes().length;
+            $('stat-mistakes').innerText = due;
+            $('review-btn').innerText = due ? `🔁 Réviser mes erreurs (${due})` : '✅ Rien à réviser pour le moment';
+            $('review-btn').disabled = !due;
+            $('mistake-list').innerHTML = S.mistakes.length
+                ? S.mistakes.slice(0, 8).map(m => `<div style="padding:8px 0; border-top:1px solid var(--border);"><div style="color:var(--muted); text-decoration:line-through;">${esc(m.wrong)}</div><div style="font-weight:600;">✓ ${esc(m.right)}</div>${m.rule ? `<div style="color:var(--muted);">📘 ${esc(m.rule)}</div>` : ''}</div>`).join('') + (S.mistakes.length > 8 ? `<div style="color:var(--muted); padding-top:6px;">… et ${S.mistakes.length - 8} autres</div>` : '')
+                : '<div style="color:var(--muted);">Pas encore d\'erreur enregistrée. Discute avec Clara !</div>';
+        }
+
+        let reviewList = [], reviewIdx = 0;
+        function startReview() {
+            reviewList = dueMistakes().sort(() => Math.random() - 0.5).slice(0, 10);
+            if (!reviewList.length) { showToast('Rien à réviser pour le moment 👍'); return; }
+            reviewIdx = 0; showReviewCard(); $('review-modal').classList.add('active');
+        }
+        function showReviewCard() {
+            const m = reviewList[reviewIdx];
+            $('review-count').innerText = `${reviewIdx + 1} / ${reviewList.length}`;
+            $('review-wrong').innerText = m.wrong;
+            $('review-input').value = ''; $('review-input').disabled = false;
+            $('review-result').style.display = 'none';
+            $('review-check').style.display = ''; $('review-next').style.display = 'none';
+            setTimeout(() => $('review-input').focus(), 50);
+        }
+        function checkReview() {
+            const m = reviewList[reviewIdx];
+            const ans = $('review-input').value.trim();
+            if (!ans) return;
+            const ok = similarity(ans, m.right) >= 0.9;
+            if (ok) {
+                m.box = Math.min(REVIEW_DAYS.length - 1, m.box + 1);
+                m.due = Date.now() + REVIEW_DAYS[m.box] * 864e5;
+                S.coins += 15; S.xp += 10;
+            } else {
+                m.box = 0; m.due = Date.now() + 10 * 60 * 1000;
+            }
+            if (m.box === REVIEW_DAYS.length - 1 && ok) S.mistakes = S.mistakes.filter(x => x !== m);   // maîtrisée
+            const box = $('review-result');
+            box.style.display = 'block';
+            box.innerHTML = (ok ? '<strong>✅ Bravo ! +15 🪙</strong>' : '<strong>❌ Pas tout à fait.</strong>')
+                + `<br>Correction : <strong>${esc(m.right)}</strong>` + (m.rule ? `<br>📘 ${esc(m.rule)}` : '');
+            $('review-input').disabled = true;
+            $('review-check').style.display = 'none'; $('review-next').style.display = '';
+            $('review-next').innerText = reviewIdx + 1 < reviewList.length ? '➡️ Suivante' : '🏁 Terminer';
+            saveData(); updateHeader();
+        }
+        function nextReview() {
+            reviewIdx++;
+            if (reviewIdx >= reviewList.length) { closeReview(); showToast('Révision terminée ! 🎉'); return; }
+            showReviewCard();
+        }
+        function closeReview() { $('review-modal').classList.remove('active'); renderProgression(); }
 
         function exportData() {
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(S));
